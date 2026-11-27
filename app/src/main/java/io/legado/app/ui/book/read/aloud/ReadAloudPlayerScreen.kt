@@ -651,16 +651,7 @@ private fun PlayerConstrainedCoverPage(
                         overflow = TextOverflow.Ellipsis,
                     )
                 } else Spacer(Modifier.height(35.dp))
-                if (state.showIllustration && state.illustration != null) {
-                    // 有插图时用插图替换字幕卡，保证封面页布局不被挤爆
-                    ReadAloudIllustrationCard(
-                        file = state.illustration,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp),
-                        height = summaryHeight,
-                    )
-                } else if (display.showSubtitle) {
+                if (display.showSubtitle) {
                     PlayerCoverInfoCard(state, Modifier.padding(top = 12.dp), height = summaryHeight)
                 }
             }
@@ -949,10 +940,12 @@ private fun PlayerTextScene(
             }
         }
         if (state.showIllustration && state.illustration != null) {
+            // 双栏模式下正文区较窄，限制插图高度，保证正文仍有足够空间
             ReadAloudIllustrationCard(
                 file = state.illustration,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(max = 190.dp)
                     .padding(horizontal = 18.dp, vertical = 6.dp),
             )
         }
