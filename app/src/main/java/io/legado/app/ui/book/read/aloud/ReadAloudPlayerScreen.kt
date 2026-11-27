@@ -651,7 +651,16 @@ private fun PlayerConstrainedCoverPage(
                         overflow = TextOverflow.Ellipsis,
                     )
                 } else Spacer(Modifier.height(35.dp))
-                if (display.showSubtitle) {
+                if (state.showIllustration && state.illustration != null) {
+                    // 有插图时用插图替换字幕卡，保证封面页布局不被挤爆
+                    ReadAloudIllustrationCard(
+                        file = state.illustration,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        height = summaryHeight,
+                    )
+                } else if (display.showSubtitle) {
                     PlayerCoverInfoCard(state, Modifier.padding(top = 12.dp), height = summaryHeight)
                 }
             }
@@ -994,6 +1003,8 @@ private fun PlayerTextScene(
 internal fun ReadAloudIllustrationCard(
     file: File,
     modifier: Modifier = Modifier,
+    /** 指定高度时按该高度填充；为 null 时按 16:9 自适应。 */
+    height: Dp? = null,
 ) {
     val alpha by animateFloatAsState(
         targetValue = 1f,
@@ -1012,7 +1023,10 @@ internal fun ReadAloudIllustrationCard(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(16f / 9f)
+                .then(
+                    if (height != null) Modifier.height(height)
+                    else Modifier.aspectRatio(16f / 9f)
+                )
                 .alpha(alpha),
         ) {
             it.placeholder(android.graphics.drawable.ColorDrawable(0))
