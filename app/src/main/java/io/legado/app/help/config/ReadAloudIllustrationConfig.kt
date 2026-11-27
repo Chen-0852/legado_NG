@@ -35,6 +35,10 @@ data class ReadAloudIllustrationSettings(
 
 object ReadAloudIllustrationConfig {
 
+    private val SIZE_TIERS: List<String> = listOf("1K", "2K", "3K", "4K")
+    private val RATIOS: List<String> = listOf("16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9")
+    private const val DEFAULT_STYLE = "电影感写实插画，柔和光影，细腻质感，构图完整，无文字无边框"
+
     var enabled: Boolean
         get() = appCtx.getPrefBoolean(PreferKey.readAloudIllustrationEnabled, false)
         set(value) = appCtx.putPrefBoolean(PreferKey.readAloudIllustrationEnabled, value)
@@ -76,8 +80,8 @@ object ReadAloudIllustrationConfig {
             ?.takeIf { it.isNotBlank() } ?: DEFAULT_STYLE
         set(value) = appCtx.putPrefString(PreferKey.readAloudIllustrationStylePrompt, value)
 
-    val sizeTiers = SIZE_TIERS
-    val ratios = RATIOS
+    val sizeTiers: List<String> get() = SIZE_TIERS
+    val ratios: List<String> get() = RATIOS
 
     fun current() = ReadAloudIllustrationSettings(
         enabled = enabled,
@@ -91,7 +95,4 @@ object ReadAloudIllustrationConfig {
         stylePrompt = stylePrompt,
     )
 
-    private val SIZE_TIERS = listOf("1K", "2K", "3K", "4K")
-    private val RATIOS = listOf("16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9")
-    private const val DEFAULT_STYLE = "电影感写实插画，柔和光影，细腻质感，构图完整，无文字无边框"
 }
