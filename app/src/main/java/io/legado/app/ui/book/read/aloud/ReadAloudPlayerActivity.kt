@@ -29,6 +29,11 @@ import io.legado.app.help.config.ListeningMotionConfig
 import io.legado.app.help.config.ListeningMotionSettings
 import io.legado.app.help.config.ReadAloudPlayerDisplayConfig
 import io.legado.app.help.config.ReadAloudPlayerDisplaySettings
+import io.legado.app.help.config.ReadAloudIllustrationConfig
+import io.legado.app.help.ai.ReadAloudIllustrationCoordinator
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import io.legado.app.help.tts.ReadAloudBufferProgress
 import io.legado.app.help.tts.TtsEngineStore
 import io.legado.app.help.tts.TtsSpeedPolicy
@@ -90,6 +95,7 @@ class ReadAloudPlayerActivity : BaseActivity<ComposeActivityBinding>(
     private var loadingChapterContent = false
     private var chapterSwitchRevision = 0L
     private var chapterSwitchJob: Job? = null
+    private var illustrationJob: Job? = null
     private var playButtonLoading = false
     private var pendingPlayState: Boolean? = null
     private var pendingPlayCommandDispatched = false
@@ -475,6 +481,82 @@ class ReadAloudPlayerActivity : BaseActivity<ComposeActivityBinding>(
         syncParagraphProgress(index)
         syncLyrics(index)
         uiState = uiState.copy(subtitle = subtitle)
+        scheduleIllustration(index)
+    }
+
+    /**
+     * 听书 AI 分镜绘图：段落切换时决定是否要为该段生成插图。
+     *
+     * 设计约束：
+     *  - 全部异步，绝不阻塞朗读；
+     *  - 任何失败静默，图片区域保持上一张或留空；
+     *  - 命中缓存直接切图，不重复请求。
+     */
+    private fun scheduleIllustration(paragraphIndex: Int) {
+        val book = ReadBook.book ?: return
+        val settings = ReadAloudIllustrationConfig.current()
+        if (!settings.enabled) {
+            if (uiState.showIllustration) uiState = uiState.copy(showIllustration = false)
+            return
+        }
+        val chapterIndex = ReadBook.durChapterIndex
+        val paragraph = cachedParagraphs.getOrNull(paragraphIndex) ?: return
+        val text = paragraph.text
+
+        // 1) 命中缓存：直接显示
+        val cached = ReadAloudIllustrationCoordinator.cached(
+            bookKey = book.bookUrl,
+            chapterIndex = chapterIndex,
+            paragraphIndex = paragraphIndex,
+        )
+        if (cached?.file != null) {
+            uiState = uiState.copy(illustration = cached.file, showIllustration = true)
+            return
+        }
+
+        if (!uiState.showIllustration) {
+            uiState = uiState.copy(showIllustration = true)
+        }
+
+        // 2) 判断是否需要新生成
+        if (!ReadAloudIllustrationCoordinator.shouldTrigger(
+                bookKey = book.bookUrl,
+                chapterIndex = chapterIndex,
+                paragraphIndex = paragraphIndex,
+                paragraphText = text,
+            )
+        ) return
+        if (settings.wifiOnly && !isOnWifi()) return
+
+        illustrationJob?.cancel()
+        illustrationJob = lifecycleScope.launch {
+            val characterNames = runCatching {
+                val workKey = BookCharacterProfile.workKey(book.name, book.getRealAuthor())
+                val characters = appDb.bookCharacterDao.getCharacters(workKey).map { it.name }
+                ReadAloudIllustrationCoordinator.guessCharacterNames(text, characters)
+            }.getOrDefault(emptyList())
+            val result = ReadAloudIllustrationCoordinator.generate(
+                book = book,
+                chapterIndex = chapterIndex,
+                chapterTitle = ReadBook.curTextChapter?.title.orEmpty(),
+                paragraphIndex = paragraphIndex,
+                paragraphText = text,
+                characterNames = characterNames,
+            )
+            // 只有仍然停留在同一段落时才更新界面，避免图片错位
+            if (result.file != null && lastParagraphIndex == paragraphIndex) {
+                uiState = uiState.copy(illustration = result.file, showIllustration = true)
+            }
+        }
+    }
+
+    private fun isOnWifi(): Boolean {
+        return runCatching {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+            val network = cm.activeNetwork ?: return false
+            val caps = cm.getNetworkCapabilities(network) ?: return false
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+        }.getOrDefault(false)
     }
 
     private fun ensureParagraphCache(): Boolean {
