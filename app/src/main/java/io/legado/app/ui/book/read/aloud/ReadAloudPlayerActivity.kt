@@ -31,6 +31,8 @@ import io.legado.app.help.config.ReadAloudPlayerDisplayConfig
 import io.legado.app.help.config.ReadAloudPlayerDisplaySettings
 import io.legado.app.help.config.ReadAloudIllustrationConfig
 import io.legado.app.help.ai.ReadAloudIllustrationCoordinator
+import io.legado.app.help.ai.AiTtsStoryboardHelper
+import io.legado.app.ui.book.character.ChapterStoryboard
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -96,6 +98,8 @@ class ReadAloudPlayerActivity : BaseActivity<ComposeActivityBinding>(
     private var chapterSwitchRevision = 0L
     private var chapterSwitchJob: Job? = null
     private var illustrationJob: Job? = null
+    private var cachedStoryboard: ChapterStoryboard? = null
+    private var cachedStoryboardChapter = -1
     private var playButtonLoading = false
     private var pendingPlayState: Boolean? = null
     private var pendingPlayCommandDispatched = false
@@ -485,7 +489,10 @@ class ReadAloudPlayerActivity : BaseActivity<ComposeActivityBinding>(
     }
 
     /**
-     * 听书 AI 分镜绘图：段落切换时决定是否要为该段生成插图。
+     * 听书 AI 分镜绘图：按「分镜场景」出图。
+     *
+     * 段落只用来定位当前属于哪个场景；同一场景内共用一张插图。
+     * 分镜尚未生成时退回用段落文本构图。
      *
      * 设计约束：
      *  - 全部异步，绝不阻塞朗读；
@@ -502,12 +509,30 @@ class ReadAloudPlayerActivity : BaseActivity<ComposeActivityBinding>(
         val chapterIndex = ReadBook.durChapterIndex
         val paragraph = cachedParagraphs.getOrNull(paragraphIndex) ?: return
         val text = paragraph.text
+        val storyboard = cachedStoryboard
+
+        // 定位该段落所属的分镜场景
+        val sceneIndex = sceneIndexOfParagraph(storyboard, paragraphIndex)
+        val scene = storyboard?.scenes?.getOrNull(sceneIndex)
+        val sceneSource = scene?.let {
+            ReadAloudIllustrationCoordinator.ScenePromptSource(
+                title = it.title,
+                summary = it.summary,
+                characters = it.characters,
+                context = it.contextText
+                    .split('\n', '。')
+                    .map(String::trim)
+                    .filter(String::isNotBlank),
+            )
+        } ?: ReadAloudIllustrationCoordinator.ScenePromptSource(
+            summary = text,
+        )
 
         // 1) 命中缓存：直接显示
         val cached = ReadAloudIllustrationCoordinator.cached(
             bookKey = book.bookUrl,
             chapterIndex = chapterIndex,
-            paragraphIndex = paragraphIndex,
+            sceneIndex = sceneIndex,
         )
         if (cached?.file != null) {
             uiState = uiState.copy(illustration = cached.file, showIllustration = true)
@@ -522,31 +547,62 @@ class ReadAloudPlayerActivity : BaseActivity<ComposeActivityBinding>(
         if (!ReadAloudIllustrationCoordinator.shouldTrigger(
                 bookKey = book.bookUrl,
                 chapterIndex = chapterIndex,
-                paragraphIndex = paragraphIndex,
-                paragraphText = text,
+                sceneIndex = sceneIndex,
+                sceneHasContent = sceneSource.summary.isNotBlank() || text.isNotBlank(),
             )
         ) return
         if (settings.wifiOnly && !isOnWifi()) return
 
         illustrationJob?.cancel()
         illustrationJob = lifecycleScope.launch {
-            val characterNames = runCatching {
-                val workKey = BookCharacterProfile.workKey(book.name, book.getRealAuthor())
-                val characters = appDb.bookCharacterDao.getCharacters(workKey).map { it.name }
-                ReadAloudIllustrationCoordinator.guessCharacterNames(text, characters)
-            }.getOrDefault(emptyList())
             val result = ReadAloudIllustrationCoordinator.generate(
                 book = book,
                 chapterIndex = chapterIndex,
                 chapterTitle = ReadBook.curTextChapter?.title.orEmpty(),
-                paragraphIndex = paragraphIndex,
-                paragraphText = text,
-                characterNames = characterNames,
+                sceneIndex = sceneIndex,
+                scene = sceneSource,
+                fallbackText = text,
             )
-            // 只有仍然停留在同一段落时才更新界面，避免图片错位
-            if (result.file != null && lastParagraphIndex == paragraphIndex) {
+            // 只有仍然停留在同一场景时才更新界面，避免图片错位
+            if (result.file != null && sceneIndexOfParagraph(cachedStoryboard, lastParagraphIndex) == sceneIndex) {
                 uiState = uiState.copy(illustration = result.file, showIllustration = true)
             }
+        }
+    }
+
+    /** 把段落索引映射到分镜场景序号；无分镜时返回 -1。 */
+    private fun sceneIndexOfParagraph(
+        storyboard: ChapterStoryboard?,
+        paragraphIndex: Int,
+    ): Int {
+        if (storyboard == null || paragraphIndex < 0) return -1
+        storyboard.scenes.forEachIndexed { index, scene ->
+            if (scene.segments.any { it.paragraphIndex == paragraphIndex }) return index
+        }
+        return -1
+    }
+
+    /** 载入当前章节的分镜缓存（若已生成），失败时静默返回 null。 */
+    private fun loadStoryboardIfCached(chapterIndex: Int) {
+        if (cachedStoryboardChapter == chapterIndex) return
+        cachedStoryboard = null
+        cachedStoryboardChapter = -1
+        val book = ReadBook.book ?: return
+        val chapter = ReadBook.curTextChapter?.takeIf { it.isCompleted } ?: return
+        runCatching {
+            val workKey = BookCharacterProfile.workKey(book.name, book.getRealAuthor())
+            val characters = appDb.bookCharacterDao.getCharacters(workKey)
+            val content = AiTtsStoryboardHelper.readAloudContentFromChapter(chapter)
+            AiTtsStoryboardHelper.loadCached(
+                book = book,
+                chapterIndex = chapterIndex,
+                chapterTitle = chapter.title,
+                content = content,
+                characters = characters,
+            )
+        }.getOrNull()?.let {
+            cachedStoryboard = it
+            cachedStoryboardChapter = chapterIndex
         }
     }
 
@@ -580,6 +636,8 @@ class ReadAloudPlayerActivity : BaseActivity<ComposeActivityBinding>(
             progress = 0,
             bufferedProgress = 0,
         )
+        // 分镜是出图的构图依据，章节内容就绪后尝试载入（未生成时静默跳过）
+        loadStoryboardIfCached(chapterIndex)
         return cachedParagraphs.isNotEmpty()
     }
 
@@ -1255,6 +1313,8 @@ class ReadAloudPlayerActivity : BaseActivity<ComposeActivityBinding>(
         cachedParagraphs = emptyList()
         lastParagraphIndex = -1
         lastProgress = -1
+        cachedStoryboard = null
+        cachedStoryboardChapter = -1
     }
 
     private fun resetChapterUi(message: String) {
