@@ -526,6 +526,15 @@
     <string name="read_aloud_illustration_provider_summary">复用AI设置中已配置的API Key</string>
     <string name="read_aloud_illustration_model">出图模型</string>
     <string name="read_aloud_illustration_model_summary">Agnes图像模型对天使用户免费</string>
+    <string name="read_aloud_illustration_section_switch">总开关</string>
+    <string name="read_aloud_illustration_section_freq">生成频率与数量</string>
+    <string name="read_aloud_illustration_section_image">画面</string>
+    <string name="read_aloud_illustration_section_model">出图模型</string>
+    <string name="read_aloud_illustration_count_unit">%1$d 张</string>
+    <string name="read_aloud_illustration_paragraph_unit">每 %1$d 段</string>
+    <string name="read_aloud_illustration_size_summary">输出分辨率档位，越大越清晰也越慢</string>
+    <string name="read_aloud_illustration_ratio_summary">画面宽高比，竖屏阅读可用 9:16</string>
+    <string name="read_aloud_illustration_style_value">切换</string>
     <string name="ai_read_aloud_storyboard_model_setting">分镜模型</string>
     <string name="ai_read_aloud_storyboard_model_not_selected">未选择</string>
     <string name="ai_read_aloud_storyboard_model_unavailable">已选择的模型不可用</string>
