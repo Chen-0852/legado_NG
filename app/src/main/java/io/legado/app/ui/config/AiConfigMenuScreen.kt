@@ -17,6 +17,7 @@ import io.legado.app.help.pet.PetChoice
 import io.legado.app.R
 import io.legado.app.help.ai.AiChatEntryStyle
 import io.legado.app.help.ai.AiExternalSearchStore
+import io.legado.app.help.config.ReadAloudIllustrationConfig
 import io.legado.app.ui.design.components.compose.NgSettingsGroup
 import io.legado.app.ui.design.components.compose.NgSettingsIcon
 import io.legado.app.ui.design.components.compose.NgSettingsItem
@@ -103,6 +104,16 @@ internal fun AiConfigMenuScreen(
                 summary = state.readAloudSummary,
                 iconRes = R.drawable.ic_ai_capability_tts,
                 onClick = { onOpenPage(AiConfigFragment.PAGE_READ_ALOUD) }
+            )
+            AiConfigMenuEntry(
+                title = stringResource(R.string.ai_listen_illustration),
+                summary = if (ReadAloudIllustrationConfig.enabled) {
+                    stringResource(R.string.read_aloud_illustration_enable)
+                } else {
+                    stringResource(R.string.read_aloud_illustration_enable_summary)
+                },
+                iconRes = R.drawable.ic_ai_model_image,
+                onClick = { onOpenPage(AiConfigFragment.PAGE_LISTEN_ILLUSTRATION) }
             )
         }
     }
