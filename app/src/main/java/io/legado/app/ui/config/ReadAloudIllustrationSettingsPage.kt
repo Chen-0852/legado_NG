@@ -19,7 +19,7 @@ import io.legado.app.R
 import io.legado.app.help.config.ReadAloudIllustrationConfig
 import io.legado.app.ui.design.components.compose.NgSettingsItem
 import io.legado.app.ui.design.components.compose.NgSettingsSectionLabel
-import io.legado.app.ui.design.components.compose.NgSettingsTrailing
+import io.legado.app.ui.design.components.NgSettingsTrailing
 
 /**
  * 「听书 AI 绘图」设置页。
