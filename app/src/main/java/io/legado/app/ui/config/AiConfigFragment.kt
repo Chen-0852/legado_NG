@@ -131,6 +131,7 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
         const val PAGE_PURIFY = "purify"
         const val PAGE_CHARACTER_CARD = "characterCard"
         const val PAGE_READ_ALOUD = "readAloud"
+        const val PAGE_LISTEN_ILLUSTRATION = "listenIllustration"
         const val PAGE_ASSISTANT = "assistant"
         private const val ARG_INITIAL_PAGE = "initialPage"
         private const val ARG_RETURN_TO_MENU = "returnToMenu"
@@ -155,6 +156,7 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
         PURIFY_MODEL_SETTINGS,
         CHARACTER_CARD_MODEL_SETTINGS,
         READ_ALOUD_MODEL_SETTINGS,
+        LISTEN_ILLUSTRATION_SETTINGS,
         ASSISTANT_MODEL_SETTINGS,
         PURIFY_SETTINGS
     }
@@ -293,6 +295,7 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
             PAGE_PURIFY -> Page.PURIFY_MODEL_SETTINGS
             PAGE_CHARACTER_CARD -> Page.CHARACTER_CARD_MODEL_SETTINGS
             PAGE_READ_ALOUD -> Page.READ_ALOUD_MODEL_SETTINGS
+            PAGE_LISTEN_ILLUSTRATION -> Page.LISTEN_ILLUSTRATION_SETTINGS
             PAGE_ASSISTANT -> Page.ASSISTANT_MODEL_SETTINGS
             else -> Page.MAIN
         }
@@ -302,6 +305,7 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
             Page.PURIFY_MODEL_SETTINGS -> showPurifyModelSettings()
             Page.CHARACTER_CARD_MODEL_SETTINGS -> showCharacterCardModelSettings()
             Page.READ_ALOUD_MODEL_SETTINGS -> showReadAloudModelSettings()
+            Page.LISTEN_ILLUSTRATION_SETTINGS -> showListenIllustrationSettings()
             Page.ASSISTANT_MODEL_SETTINGS -> showAssistantModelSettings()
             else -> showMain()
         }
@@ -377,6 +381,7 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
             binding.composeSkillList.isVisible -> Page.PROMPTS
             binding.composeAssistantModelSettings.isVisible -> Page.ASSISTANT_MODEL_SETTINGS
             binding.composeReadAloudModelSettings.isVisible -> Page.READ_ALOUD_MODEL_SETTINGS
+            binding.composeListenIllustrationSettings.isVisible -> Page.LISTEN_ILLUSTRATION_SETTINGS
             binding.composePurifyModelSettings.isVisible -> Page.PURIFY_MODEL_SETTINGS
             binding.composeCharacterCardModelSettings.isVisible -> Page.CHARACTER_CARD_MODEL_SETTINGS
             binding.composePurifySettings.isVisible -> Page.PURIFY_SETTINGS
@@ -394,6 +399,7 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
             Page.PURIFY_MODEL_SETTINGS -> showMain()
             Page.CHARACTER_CARD_MODEL_SETTINGS -> showMain()
             Page.READ_ALOUD_MODEL_SETTINGS -> showMain()
+            Page.LISTEN_ILLUSTRATION_SETTINGS -> showMain()
             Page.ASSISTANT_MODEL_SETTINGS -> showMain()
             Page.PURIFY_SETTINGS -> showPurifyModelSettings()
             Page.MAIN -> Unit
@@ -405,6 +411,7 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
         Page.PURIFY_MODEL_SETTINGS,
         Page.CHARACTER_CARD_MODEL_SETTINGS,
         Page.READ_ALOUD_MODEL_SETTINGS,
+        Page.LISTEN_ILLUSTRATION_SETTINGS,
         Page.ASSISTANT_MODEL_SETTINGS,
         Page.PURIFY_SETTINGS -> true
         else -> false
@@ -559,8 +566,16 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
         refreshModelSettings()
     }
 
-    private fun showCharacterCardModelSettings() {
-        currentPage = Page.CHARACTER_CARD_MODEL_SETTINGS
+    private fun showListenIllustrationSettings() {
+        currentPage = Page.LISTEN_ILLUSTRATION_SETTINGS
+        setFeatureComposePage(Page.LISTEN_ILLUSTRATION_SETTINGS)
+        currentProviderId = null
+        currentSkill = null
+        currentPrompt = null
+        setPageTitle(R.string.ai_listen_illustration)
+    }
+
+    private fun showCharacterCardModelSettings() {        currentPage = Page.CHARACTER_CARD_MODEL_SETTINGS
         setFeatureComposePage(Page.CHARACTER_CARD_MODEL_SETTINGS)
         currentProviderId = null
         currentSkill = null
@@ -598,6 +613,7 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
         binding.composePurifyModelSettings.isVisible = page == Page.PURIFY_MODEL_SETTINGS
         binding.composeCharacterCardModelSettings.isVisible = page == Page.CHARACTER_CARD_MODEL_SETTINGS
         binding.composeReadAloudModelSettings.isVisible = page == Page.READ_ALOUD_MODEL_SETTINGS
+        binding.composeListenIllustrationSettings.isVisible = page == Page.LISTEN_ILLUSTRATION_SETTINGS
         binding.composeAssistantModelSettings.isVisible = page == Page.ASSISTANT_MODEL_SETTINGS
         binding.composePurifySettings.isVisible = page == Page.PURIFY_SETTINGS
         activity?.findViewById<TitleBar>(R.id.title_bar)
@@ -615,6 +631,7 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
             Page.CHARACTER_CARD_MODEL_SETTINGS -> refreshModelSettings()
             Page.READ_ALOUD_MODEL_SETTINGS -> refreshModelSettings()
             Page.ASSISTANT_MODEL_SETTINGS -> refreshModelSettings()
+            Page.LISTEN_ILLUSTRATION_SETTINGS -> Unit
             Page.PURIFY_SETTINGS -> refreshPurifySettings()
         }
     }
@@ -1145,6 +1162,16 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
                 }
             }
         }
+        binding.composeListenIllustrationSettings.apply {
+            setViewCompositionStrategy(
+                ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+            )
+            setContent {
+                NgAppTheme {
+                    ReadAloudIllustrationSettingsPage()
+                }
+            }
+        }
         binding.composeAssistantModelSettings.apply {
             setViewCompositionStrategy(
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
@@ -1282,6 +1309,7 @@ class AiConfigFragment : BaseFragment(R.layout.fragment_ai_config), ConfigBackHa
             PAGE_CHARACTER_CARD -> showCharacterCardModelSettings()
             PAGE_READ_ALOUD -> showReadAloudModelSettings()
             PAGE_ASSISTANT -> showAssistantModelSettings()
+            PAGE_LISTEN_ILLUSTRATION -> showListenIllustrationSettings()
         }
     }
 
