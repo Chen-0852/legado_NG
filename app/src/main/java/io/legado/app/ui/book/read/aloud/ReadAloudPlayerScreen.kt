@@ -7,6 +7,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -14,6 +15,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import android.graphics.drawable.ColorDrawable
+import com.bumptech.glide.integration.compose.GlideImage
+import java.io.File
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -143,6 +147,10 @@ internal data class ReadAloudPlayerUiState(
     val engineLabel: String = "选择朗读音色",
     val motionSettings: ListeningMotionSettings = ListeningMotionSettings(),
     val displaySettings: ReadAloudPlayerDisplaySettings = ReadAloudPlayerDisplaySettings(),
+    /** 当前段落对应的 AI 分镜插图，null 表示暂无（未生成/未开启）。 */
+    val illustration: File? = null,
+    /** 插图区域是否可见（配置开关打开且非关闭状态）。 */
+    val showIllustration: Boolean = false,
 )
 
 internal sealed interface ReadAloudPlayerAction {
@@ -929,6 +937,14 @@ private fun PlayerTextScene(
                 )
             }
         }
+        if (state.showIllustration && state.illustration != null) {
+            ReadAloudIllustrationCard(
+                file = state.illustration,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 6.dp),
+            )
+        }
         if (!display.showSubtitle) {
             Spacer(modifier = Modifier.fillMaxSize())
         } else if (state.paragraphs.isEmpty()) {
@@ -968,6 +984,36 @@ private fun PlayerTextScene(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun ReadAloudIllustrationCard(
+    file: File,
+    modifier: Modifier = Modifier,
+) {
+    val alpha by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 420, easing = LinearEasing),
+        label = "illustrationFade",
+    )
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(NgTheme.colors.surfaceVariant).copy(alpha = 0.4f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlideImage(
+            model = file,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .alpha(alpha),
+        ) {
+            it.placeholder(ColorDrawable(Color.Transparent))
         }
     }
 }
