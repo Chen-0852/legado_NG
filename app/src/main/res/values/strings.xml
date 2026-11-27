@@ -532,6 +532,15 @@
     <string name="read_aloud_illustration_provider_summary">Uses the API key configured in AI settings</string>
     <string name="read_aloud_illustration_model">Image model</string>
     <string name="read_aloud_illustration_model_summary">Agnes image models are free for trial users</string>
+    <string name="read_aloud_illustration_section_switch">Switch</string>
+    <string name="read_aloud_illustration_section_freq">Frequency and count</string>
+    <string name="read_aloud_illustration_section_image">Image</string>
+    <string name="read_aloud_illustration_section_model">Image model</string>
+    <string name="read_aloud_illustration_count_unit">%1$d images</string>
+    <string name="read_aloud_illustration_paragraph_unit">Every %1$d paragraphs</string>
+    <string name="read_aloud_illustration_size_summary">Output resolution tier; larger is sharper but slower</string>
+    <string name="read_aloud_illustration_ratio_summary">Aspect ratio; use 9:16 for portrait reading</string>
+    <string name="read_aloud_illustration_style_value">Change</string>
     <string name="ai_read_aloud_storyboard_model_setting">Storyboard model</string>
     <string name="ai_read_aloud_storyboard_model_not_selected">Not selected</string>
     <string name="ai_read_aloud_storyboard_model_unavailable">Selected model is unavailable</string>
