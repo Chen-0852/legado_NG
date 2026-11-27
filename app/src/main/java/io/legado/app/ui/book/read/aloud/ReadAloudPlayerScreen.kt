@@ -1,3 +1,5 @@
+@file:OptIn(com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi::class)
+
 package io.legado.app.ui.book.read.aloud
 
 import io.legado.app.model.ReadBook
@@ -1013,7 +1015,7 @@ internal fun ReadAloudIllustrationCard(
                 .aspectRatio(16f / 9f)
                 .alpha(alpha),
         ) {
-            it.placeholder(ColorDrawable(Color.Transparent))
+            it.placeholder(android.graphics.drawable.ColorDrawable(0))
         }
     }
 }
