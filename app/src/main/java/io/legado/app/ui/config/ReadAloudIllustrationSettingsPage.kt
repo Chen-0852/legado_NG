@@ -1,15 +1,27 @@
 package io.legado.app.ui.config
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -40,6 +52,8 @@ internal fun ReadAloudIllustrationSettingsPage(
     var style by remember { mutableStateOf(ReadAloudIllustrationConfig.stylePrompt) }
     var providerId by remember { mutableStateOf(ReadAloudIllustrationConfig.providerId) }
     var modelId by remember { mutableStateOf(ReadAloudIllustrationConfig.modelId) }
+    var showProviderPicker by remember { mutableStateOf(false) }
+    var showModelPicker by remember { mutableStateOf(false) }
 
     val sizeOptions = ReadAloudIllustrationConfig.sizeTiers
     val ratioOptions = ReadAloudIllustrationConfig.ratios
@@ -86,6 +100,7 @@ internal fun ReadAloudIllustrationSettingsPage(
             NgSettingsItem(
                 title = stringResource(R.string.read_aloud_illustration_per_chapter),
                 summary = stringResource(R.string.read_aloud_illustration_per_chapter_summary),
+                trailing = NgSettingsTrailing.VALUE,
                 value = stringResource(R.string.read_aloud_illustration_count_unit, perChapter),
                 onClick = {
                     val next = nextOf(PER_CHAPTER_STEPS, perChapter)
@@ -98,6 +113,7 @@ internal fun ReadAloudIllustrationSettingsPage(
             NgSettingsItem(
                 title = stringResource(R.string.read_aloud_illustration_interval),
                 summary = stringResource(R.string.read_aloud_illustration_interval_summary),
+                trailing = NgSettingsTrailing.VALUE,
                 value = stringResource(R.string.read_aloud_illustration_paragraph_unit, interval),
                 onClick = {
                     val next = nextOf(INTERVAL_STEPS, interval)
@@ -112,6 +128,7 @@ internal fun ReadAloudIllustrationSettingsPage(
             NgSettingsItem(
                 title = stringResource(R.string.read_aloud_illustration_ratio),
                 summary = stringResource(R.string.read_aloud_illustration_ratio_summary),
+                trailing = NgSettingsTrailing.VALUE,
                 value = ratio,
                 onClick = {
                     val next = nextOf(ratioOptions, ratio)
@@ -124,6 +141,7 @@ internal fun ReadAloudIllustrationSettingsPage(
             NgSettingsItem(
                 title = stringResource(R.string.read_aloud_illustration_size),
                 summary = stringResource(R.string.read_aloud_illustration_size_summary),
+                trailing = NgSettingsTrailing.VALUE,
                 value = sizeTier,
                 onClick = {
                     val next = nextOf(sizeOptions, sizeTier)
@@ -137,6 +155,7 @@ internal fun ReadAloudIllustrationSettingsPage(
                 title = stringResource(R.string.read_aloud_illustration_style),
                 summary = style,
                 summaryMaxLines = 2,
+                trailing = NgSettingsTrailing.VALUE,
                 value = stringResource(R.string.read_aloud_illustration_style_value),
                 onClick = {
                     val next = nextOf(STYLE_PRESETS, style)
@@ -151,29 +170,87 @@ internal fun ReadAloudIllustrationSettingsPage(
             NgSettingsItem(
                 title = stringResource(R.string.read_aloud_illustration_provider),
                 summary = stringResource(R.string.read_aloud_illustration_provider_summary),
+                trailing = NgSettingsTrailing.VALUE,
                 value = providerLabel(providerId),
-                onClick = {
-                    val ids = providerOptions.map { it.first }
-                    if (ids.isEmpty()) return@NgSettingsItem
-                    val next = nextOf(ids, providerId)
-                    providerId = next
-                    ReadAloudIllustrationConfig.providerId = next
-                },
+                onClick = { showProviderPicker = true },
             )
         }
         item {
             NgSettingsItem(
                 title = stringResource(R.string.read_aloud_illustration_model),
                 summary = stringResource(R.string.read_aloud_illustration_model_summary),
+                trailing = NgSettingsTrailing.VALUE,
                 value = modelId,
-                onClick = {
-                    val next = nextOf(MODEL_CANDIDATES, modelId)
-                    modelId = next
-                    ReadAloudIllustrationConfig.modelId = next
-                },
+                onClick = { showModelPicker = true },
             )
         }
     }
+
+    if (showProviderPicker) {
+        OptionPickerDialog(
+            title = stringResource(R.string.read_aloud_illustration_provider),
+            options = providerOptions.map { it.first to it.second },
+            selected = providerId,
+            onDismiss = { showProviderPicker = false },
+            onSelect = {
+                providerId = it
+                ReadAloudIllustrationConfig.providerId = it
+                showProviderPicker = false
+            },
+        )
+    }
+    if (showModelPicker) {
+        OptionPickerDialog(
+            title = stringResource(R.string.read_aloud_illustration_model),
+            options = MODEL_CANDIDATES.map { it to it },
+            selected = modelId,
+            onDismiss = { showModelPicker = false },
+            onSelect = {
+                modelId = it
+                ReadAloudIllustrationConfig.modelId = it
+                showModelPicker = false
+            },
+        )
+    }
+}
+
+/** 通用单选弹窗。 */
+@Composable
+private fun OptionPickerDialog(
+    title: String,
+    options: List<Pair<String, String>>,
+    selected: String,
+    onDismiss: () -> Unit,
+    onSelect: (String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                options.forEach { (id, label) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(id) }
+                            .padding(vertical = 14.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = id == selected, onClick = { onSelect(id) })
+                        Text(
+                            text = label,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
 }
 
 private val PER_CHAPTER_STEPS = listOf(2, 4, 6, 8, 10, 15, 20, 30)
@@ -212,3 +289,4 @@ private fun availableImageProviders(): List<Pair<String, String>> = runCatching 
 private fun providerLabel(id: String): String = runCatching {
     AiProviderStore.provider(id)?.name ?: id
 }.getOrDefault(id)
+
